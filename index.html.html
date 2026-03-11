@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Farm Pulse 🌿 — Smart Livestock Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;800&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ── RESET & BASE ─────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Outfit','Noto Sans Tamil',sans-serif;background:#070e09;color:#e2ffe8;overflow:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#1a4a22;border-radius:4px}
+input,select,button,textarea{font-family:'Outfit','Noto Sans Tamil',sans-serif}
+
+/* ── ANIMATIONS ───────────────────────────────── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.35}50%{transform:scale(2.5);opacity:0}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── AMBIENT BG ───────────────────────────────── */
+.amb1{position:fixed;top:-180px;right:-130px;width:580px;height:580px;border-radius:50%;background:radial-gradient(circle,rgba(34,197,94,.09) 0%,transparent 65%);pointer-events:none;z-index:0}
+.amb2{position:fixed;bottom:-180px;left:-130px;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(16,185,129,.07) 0%,transparent 65%);pointer-events:none;z-index:0}
+.grid-bg{position:fixed;inset:0;background-image:linear-gradient(rgba(34,197,94,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(34,197,94,.025) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0}
+
+/* ── AUTH PAGES ───────────────────────────────── */
+.auth-page{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;overflow-y:auto}
+.auth-box{background:rgba(10,20,12,.92);border:1px solid rgba(34,197,94,.28);border-radius:24px;padding:36px 32px;width:100%;max-width:420px;backdrop-filter:blur(20px);box-shadow:0 30px 80px rgba(0,0,0,.65);animation:fadeUp .45s ease;position:relative;z-index:1}
+.auth-logo-row{display:flex;align-items:center;gap:10px;margin-bottom:28px}
+.logo-icon{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#4ade80,#15803d);display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 6px 20px rgba(34,197,94,.35);flex-shrink:0}
+.logo-name{font-family:'Playfair Display',serif;font-size:21px;color:#4ade80;font-weight:700}
+.logo-tag{font-size:9px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.07em;margin-top:1px}
+.auth-title{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;margin-bottom:6px}
+.auth-sub{font-size:13px;color:rgba(255,255,255,.45);margin-bottom:24px;line-height:1.5}
+.form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fgroup{margin-bottom:14px}
+.flabel{font-size:10px;font-weight:700;color:rgba(255,255,255,.45);display:block;margin-bottom:5px;letter-spacing:.06em;text-transform:uppercase}
+.finput{width:100%;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);border-radius:11px;padding:12px 13px;color:#e2ffe8;font-size:13px;outline:none;transition:border-color .2s}
+.finput:focus{border-color:#22c55e}
+.finput::placeholder{color:rgba(255,255,255,.25)}
+.btn-main{width:100%;padding:13px;background:linear-gradient(135deg,#4ade80,#15803d);border:none;border-radius:12px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(34,197,94,.3);letter-spacing:.02em;transition:transform .15s,box-shadow .15s}
+.btn-main:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(34,197,94,.4)}
+.btn-main:active{transform:translateY(0)}
+.auth-switch{text-align:center;margin-top:18px;font-size:13px;color:rgba(255,255,255,.4)}
+.auth-switch b{color:#4ade80;cursor:pointer;font-weight:600}
+.err-msg{font-size:12px;color:#fca5a5;margin-bottom:12px;padding:9px 12px;background:rgba(239,68,68,.1);border-radius:8px;border:1px solid rgba(239,68,68,.2)}
+
+/* ── APP LAYOUT ───────────────────────────────── */
+.app-wrap{display:flex;height:100vh;position:fixed;inset:0;z-index:10}
+
+/* ── SIDEBAR ──────────────────────────────────── */
+.sidebar{width:215px;background:rgba(7,14,9,.97);border-right:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;flex-shrink:0;z-index:20}
+.sb-logo{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
+.sb-logo-inner{display:flex;align-items:center;gap:9px}
+.sb-logo-icon{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#4ade80,#15803d);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;box-shadow:0 4px 12px rgba(34,197,94,.3)}
+.sb-name{font-family:'Playfair Display',serif;font-size:17px;color:#4ade80;font-weight:700;line-height:1.1}
+.sb-tag{font-size:9px;color:rgba(255,255,255,.28);text-transform:uppercase;letter-spacing:.06em}
+.sb-nav{flex:1;padding:14px 9px;overflow-y:auto}
+.nav-sec{font-size:10px;color:rgba(255,255,255,.22);padding:7px 11px 3px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.nav-item{display:flex;align-items:center;gap:9px;padding:10px 11px;border-radius:11px;cursor:pointer;margin-bottom:3px;font-size:13px;font-weight:500;color:rgba(255,255,255,.48);border:1px solid transparent;transition:all .18s}
+.nav-item:hover{background:rgba(255,255,255,.04);color:#e2ffe8}
+.nav-item.active{background:rgba(34,197,94,.1);color:#4ade80;border-color:rgba(34,197,94,.22)}
+.nav-icon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;background:rgba(255,255,255,.04)}
+.nav-item.active .nav-icon{background:rgba(34,197,94,.15)}
+.sb-footer{padding:12px 9px;border-top:1px solid rgba(255,255,255,.07)}
+.farmer-chip{display:flex;align-items:center;gap:9px;padding:9px 11px;background:rgba(255,255,255,.04);border-radius:11px;border:1px solid rgba(255,255,255,.07)}
+.farmer-av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#4ade80,#15803d);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.farmer-n{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.farmer-f{font-size:11px;color:rgba(255,255,255,.38);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── MAIN AREA ────────────────────────────────── */
+.main-col{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:58px;background:rgba(7,14,9,.97);border-bottom:1px solid rgba(255,255,255,.07);display:flex;align-items:center;padding:0 22px;gap:12px;flex-shrink:0}
+.topbar-title{font-family:'Playfair Display',serif;font-size:19px;font-weight:700;flex:1}
+.topbar-right{display:flex;align-items:center;gap:9px;position:relative}
+.live-pill{display:flex;align-items:center;gap:5px;background:rgba(34,197,94,.09);border:1px solid rgba(34,197,94,.25);border-radius:20px;padding:5px 11px;font-size:10px;color:#4ade80;font-weight:700;letter-spacing:.04em}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#22c55e;animation:blink 1.5s infinite}
+.lang-btn{background:rgba(34,197,94,.09);border:1px solid rgba(34,197,94,.28);border-radius:20px;color:#4ade80;padding:6px 14px;font-size:11px;cursor:pointer;font-weight:700;transition:all .2s}
+.lang-btn:hover{background:rgba(34,197,94,.18)}
+.notif-btn{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;position:relative;transition:background .2s}
+.notif-btn:hover{background:rgba(255,255,255,.09)}
+.notif-dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#ef4444;border:2px solid rgba(7,14,9,.97)}
+.notif-panel{position:absolute;top:44px;right:0;width:310px;background:rgba(10,20,12,.98);border:1px solid rgba(255,255,255,.12);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.7);z-index:100;padding:16px;animation:fadeIn .2s ease}
+.notif-hd{font-size:13px;font-weight:700;margin-bottom:10px}
+.notif-item{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:12px}
+
+/* ── CONTENT ──────────────────────────────────── */
+.content{flex:1;overflow-y:auto;padding:22px;overflow-x:hidden}
+.page-anim{animation:fadeUp .35s ease}
+
+/* ── STAT CARDS ───────────────────────────────── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:18px}
+.stat-card{background:rgba(11,21,13,.95);border:1px solid rgba(255,255,255,.08);border-radius:17px;padding:17px 15px;transition:all .2s}
+.stat-card:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.stat-ic{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:11px}
+.stat-val{font-family:'Playfair Display',serif;font-size:30px;font-weight:700;line-height:1;margin-bottom:4px}
+.stat-lbl{font-size:12px;color:rgba(255,255,255,.45);margin-bottom:5px}
+.stat-sub{font-size:11px;font-weight:600}
+
+/* ── CARD ─────────────────────────────────────── */
+.card{background:rgba(11,21,13,.95);border:1px solid rgba(255,255,255,.08);border-radius:19px;padding:20px}
+.card-hd{font-size:12px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card-hd-icon{width:26px;height:26px;border-radius:7px;background:rgba(34,197,94,.12);display:flex;align-items:center;justify-content:center;font-size:12px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* ── STATUS PILLS ─────────────────────────────── */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.04em}
+.pill-healthy{background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.3);color:#4ade80}
+.pill-warning{background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.3);color:#fbbf24}
+.pill-critical{background:rgba(239,68,68,.13);border:1px solid rgba(239,68,68,.3);color:#fca5a5}
+.pill-dot{width:7px;height:7px;border-radius:50%}
+
+/* ── METRIC BOXES ─────────────────────────────── */
+.metric-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px;margin-top:14px}
+.metric-box{background:rgba(0,0,0,.28);border-radius:13px;padding:13px 10px;text-align:center;border:1px solid rgba(255,255,255,.06)}
+.metric-em{font-size:20px;margin-bottom:5px}
+.metric-val{font-family:'Playfair Display',serif;font-size:19px;font-weight:700;margin-bottom:3px}
+.metric-key{font-size:9px;color:rgba(255,255,255,.32);text-transform:uppercase;letter-spacing:.06em}
+
+/* ── ANIMAL TILES ─────────────────────────────── */
+.animals-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:18px}
+.animal-tile{background:rgba(11,21,13,.95);border-radius:19px;padding:20px 14px;text-align:center;cursor:pointer;transition:all .22s;position:relative;overflow:hidden;border:1.5px solid rgba(255,255,255,.08)}
+.animal-tile:hover{transform:translateY(-4px);box-shadow:0 14px 36px rgba(0,0,0,.45)}
+.animal-tile.live-tile{box-shadow:0 0 0 2px #22c55e,0 0 20px rgba(34,197,94,.22)}
+.animal-tile.selected-tile{box-shadow:0 0 0 2px #4ade80,0 4px 24px rgba(34,197,94,.3)}
+.tile-glow{position:absolute;inset:0;border-radius:19px;opacity:.85}
+.tile-em{font-size:44px;position:relative;z-index:1;animation:float 3s ease-in-out infinite}
+.tile-name{font-size:15px;font-weight:700;position:relative;z-index:1;margin:6px 0 3px}
+.tile-count{font-size:12px;color:rgba(255,255,255,.4);position:relative;z-index:1;margin-bottom:9px}
+.live-tag{display:inline-flex;align-items:center;gap:4px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.28);border-radius:12px;padding:3px 9px;font-size:9px;color:#4ade80;font-weight:700;position:absolute;top:10px;right:10px;z-index:2}
+.offline-tag{font-size:10px;color:rgba(255,255,255,.22);background:rgba(255,255,255,.04);padding:3px 10px;border-radius:10px}
+
+/* ── SPARKLINE ────────────────────────────────── */
+.spark-wrap{background:rgba(0,0,0,.22);border-radius:11px;padding:10px 12px;margin-top:10px}
+
+/* ── ALERTS ───────────────────────────────────── */
+.alert-item{display:flex;gap:11px;padding:11px 13px;border-radius:12px;margin-bottom:7px;animation:slideIn .3s ease}
+.alert-critical{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.22)}
+.alert-warning{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.18)}
+.alert-em{font-size:17px;flex-shrink:0;margin-top:1px}
+.alert-title{font-size:12px;font-weight:700;margin-bottom:2px}
+.alert-msg{font-size:11px;color:rgba(255,255,255,.42)}
+.alert-time{font-size:10px;color:rgba(255,255,255,.25);margin-left:auto;white-space:nowrap;margin-top:1px}
+
+/* ── SYMPTOM TAGS ─────────────────────────────── */
+.symptom-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sym-tag{padding:8px 15px;border-radius:20px;font-size:12px;cursor:pointer;transition:all .18s;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.52);font-weight:500}
+.sym-tag:hover{border-color:rgba(34,197,94,.4);color:#e2ffe8}
+.sym-tag.sym-on{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.45);color:#4ade80;font-weight:700}
+.cat-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.cat-tab{padding:7px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.45)}
+.cat-tab.cat-on{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.35);color:#4ade80}
+
+/* ── AI RESULT ────────────────────────────────── */
+.ai-result{border-radius:19px;padding:22px;margin-top:15px;animation:fadeUp .3s ease}
+.ai-result-name{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:8px}
+.ai-advice{font-size:13px;color:rgba(255,255,255,.7);line-height:1.7;padding:12px 14px;background:rgba(0,0,0,.28);border-radius:11px;border-left:3px solid}
+.ai-loading{display:flex;align-items:center;gap:11px;padding:16px 0;color:#4ade80;font-size:13px}
+.spinner{width:22px;height:22px;border:3px solid rgba(34,197,94,.25);border-top-color:#22c55e;border-radius:50%;animation:spin .8s linear infinite}
+
+/* ── SETTINGS ─────────────────────────────────── */
+.srow{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.srow:last-child{border-bottom:none}
+.s-key{font-size:13px;font-weight:600}
+.s-sub{font-size:11px;color:rgba(255,255,255,.33);margin-top:2px}
+.toggle{width:42px;height:23px;border-radius:12px;background:rgba(255,255,255,.15);position:relative;cursor:pointer;transition:background .22s;flex-shrink:0}
+.toggle.ton{background:#22c55e}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:white;transition:left .22s;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.toggle.ton::after{left:22px}
+.code-block{background:rgba(0,0,0,.45);border-radius:11px;padding:14px;font-family:monospace;font-size:11px;color:#4ade80;border:1px solid rgba(34,197,94,.18);line-height:1.9;overflow-x:auto}
+
+/* ── TABS ─────────────────────────────────────── */
+.tabs-bar{display:flex;gap:5px;background:rgba(255,255,255,.04);border-radius:13px;padding:4px;margin-bottom:20px;width:fit-content}
+.tab-btn{padding:9px 20px;border-radius:10px;border:none;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;background:transparent;color:rgba(255,255,255,.42)}
+.tab-btn.tab-on{background:rgba(34,197,94,.14);color:#4ade80;border:1px solid rgba(34,197,94,.3)}
+
+/* ── MOBILE ───────────────────────────────────── */
+@media(max-width:700px){
+  .sidebar{display:none}
+  .stats-row{grid-template-columns:1fr 1fr}
+  .animals-grid{grid-template-columns:1fr 1fr}
+  .grid-2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="amb1"></div><div class="amb2"></div><div class="grid-bg"></div>
+<div id="root"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  TRANSLATIONS
+// ════════════════════════════════════════════════════════════
+const LANG = {
+  en:{
+    appName:"Farm Pulse",tag:"Smart Livestock Intelligence",
+    login:"Sign In 👨‍🌾",signup:"Create Account 🌾",
+    loginSub:"Monitor your animals in real-time",
+    signupSub:"Join thousands of smart farmers today",
+    fName:"Farmer Name",farmName:"Farm Name",phone:"Phone Number",
+    loc:"Farm Location",pass:"Password",pass2:"Confirm Password",
+    haveAcc:"Already have an account?",noAcc:"Don't have an account?",
+    signIn:"Sign In →",create:"Create Account →",langBtn:"தமிழ்",
+    nav:{dash:"Dashboard",animals:"Animals",health:"Health",predict:"AI Predict",settings:"Settings"},
+    dash:"Farm Dashboard",total:"Total Animals",healthy:"Healthy",warn:"Warning",crit:"Critical",
+    temp:"Temperature",hr:"Heart Rate",act:"Activity",
+    liveData:"Live Sensor Feed",trend:"Trend",status:"Status",
+    selectAnimal:"Select Animal",cowLive:"Cow 1 — Live Data",
+    noData:"No ESP32 connected. Only Cow 1 has live data.",
+    predictTitle:"AI Disease Prediction",manual:"Manual Prediction",
+    animalType:"Animal Type",enterTemp:"Temperature (°C)",enterHR:"Heart Rate (BPM)",
+    analyze:"Analyze & Predict 🧠",selectSymptoms:"Select Observed Symptoms",
+    predictedDisease:"Predicted Condition",actionLabel:"Recommended Action",
+    noAlerts:"All animals healthy — no active alerts 🎉",
+    clearAlerts:"Clear All",recentAlerts:"Recent Alerts",lastUpd:"Last updated",
+    smsAlerts:"SMS Alerts",aiNotif:"AI Notifications",autoRef:"Auto Refresh (3s)",
+    accInfo:"Account Info",logout:"Sign Out 🚪",
+    esp32:"ESP32 Setup Guide",iotEndpoint:"IoT API Endpoint",
+    normal:"Normal",elevated:"Elevated",low:"Low",
+    symTabs:["Eye Infection","Skin Disease","Mouth Infection","Reproductive","Rare Diseases"],
+  },
+  ta:{
+    appName:"பண்ணை நாடி",tag:"கால்நடை நுண்ணறிவு",
+    login:"உள்நுழைவு 👨‍🌾",signup:"கணக்கு உருவாக்கு 🌾",
+    loginSub:"உங்கள் விலங்குகளை நேரடியாக கண்காணிக்கவும்",
+    signupSub:"இன்றே ஸ்மார்ட் விவசாயிகளுடன் இணையுங்கள்",
+    fName:"விவசாயி பெயர்",farmName:"பண்ணை பெயர்",phone:"தொலைபேசி எண்",
+    loc:"பண்ணை இடம்",pass:"கடவுச்சொல்",pass2:"கடவுச்சொல் உறுதி",
+    haveAcc:"ஏற்கனவே கணக்கு உள்ளதா?",noAcc:"கணக்கு இல்லையா?",
+    signIn:"உள்நுழை →",create:"கணக்கு உருவாக்கு →",langBtn:"English",
+    nav:{dash:"டாஷ்போர்டு",animals:"விலங்குகள்",health:"ஆரோக்கியம்",predict:"AI கணிப்பு",settings:"அமைப்புகள்"},
+    dash:"பண்ணை கண்காணிப்பு",total:"மொத்த விலங்குகள்",healthy:"ஆரோக்கியம்",warn:"எச்சரிக்கை",crit:"அவசரம்",
+    temp:"வெப்பநிலை",hr:"இதய துடிப்பு",act:"செயற்பாடு",
+    liveData:"நேரடி சென்சார் தரவு",trend:"போக்கு",status:"நிலை",
+    selectAnimal:"விலங்கு தேர்வு",cowLive:"மாடு 1 — நேரடி தரவு",
+    noData:"ESP32 இணைக்கப்படவில்லை. மாடு 1 மட்டுமே நேரடி தரவு உள்ளது.",
+    predictTitle:"AI நோய் கணிப்பு",manual:"கைமுறை கணிப்பு",
+    animalType:"விலங்கு வகை",enterTemp:"வெப்பநிலை (°C)",enterHR:"இதய துடிப்பு (BPM)",
+    analyze:"பகுப்பாய்வு & கணிப்பு 🧠",selectSymptoms:"அறிகுறிகள் தேர்வு",
+    predictedDisease:"கணிக்கப்பட்ட நிலை",actionLabel:"பரிந்துரைக்கப்பட்ட நடவடிக்கை",
+    noAlerts:"அனைத்தும் ஆரோக்கியம் — எச்சரிக்கைகள் இல்லை 🎉",
+    clearAlerts:"அழி",recentAlerts:"சமீபத்திய எச்சரிக்கைகள்",lastUpd:"கடைசியாக புதுப்பிக்கப்பட்டது",
+    smsAlerts:"SMS எச்சரிக்கைகள்",aiNotif:"AI அறிவிப்புகள்",autoRef:"தன்னியக்க புதுப்பிப்பு (3s)",
+    accInfo:"கணக்கு தகவல்",logout:"வெளியேறு 🚪",
+    esp32:"ESP32 அமைவு வழிகாட்டி",iotEndpoint:"IoT API முனை",
+    normal:"சாதாரண",elevated:"அதிகம்",low:"குறைவு",
+    symTabs:["கண் தொற்று","தோல் நோய்","வாய் தொற்று","இனப்பெருக்க","அரிய நோய்கள்"],
+  }
+};
+
+// ════════════════════════════════════════════════════════════
+//  ANIMALS
+// ════════════════════════════════════════════════════════════
+const ANIMALS=[
+  {id:"cow1",key:"cow",em:"🐄",en:"Cow",ta:"மாடு",count:8,live:true,col:"#f59e0b",border:"rgba(245,158,11,.25)"},
+  {id:"goat1",key:"goat",em:"🐐",en:"Goat",ta:"ஆடு",count:12,live:false,col:"#a78bfa",border:"rgba(167,139,250,.2)"},
+  {id:"sheep1",key:"sheep",em:"🐑",en:"Sheep",ta:"செம்மறி",count:6,live:false,col:"#60a5fa",border:"rgba(96,165,250,.2)"},
+  {id:"buffalo1",key:"buffalo",em:"🦬",en:"Buffalo",ta:"எருமை",count:3,live:false,col:"#fb7185",border:"rgba(251,113,133,.2)"},
+  {id:"hen1",key:"hen",em:"🐓",en:"Hen",ta:"கோழி",count:24,live:false,col:"#34d399",border:"rgba(52,211,153,.2)"},
+  {id:"cock1",key:"cock",em:"🐔",en:"Cock",ta:"சேவல்",count:4,live:false,col:"#fb923c",border:"rgba(251,146,60,.2)"},
+];
+
+// ════════════════════════════════════════════════════════════
+//  SYMPTOMS
+// ════════════════════════════════════════════════════════════
+const SYMPTOMS=[
+  {cat:"eye",icon:"👁️",en:"Eye Infection",ta:"கண் தொற்று",items:["Red eyes","Watery eyes","Eye swelling","Discharge from eyes","Cloudy eyes"]},
+  {cat:"skin",icon:"🩹",en:"Skin Disease",ta:"தோல் நோய்",items:["Skin lesions","Hair loss","Itching","Rashes","Blisters","Crusty patches"]},
+  {cat:"mouth",icon:"💬",en:"Mouth Infection",ta:"வாய் தொற்று",items:["Mouth ulcers","Excess saliva","Difficulty eating","Bad breath","Swollen gums"]},
+  {cat:"repro",icon:"🔬",en:"Reproductive",ta:"இனப்பெருக்க",items:["Infertility","Abnormal discharge","Swelling","Miscarriage","Retained placenta"]},
+  {cat:"rare",icon:"⚡",en:"Rare Diseases",ta:"அரிய நோய்கள்",items:["Sudden weakness","Neurological symptoms","Seizures","Collapse","Loss of appetite"]},
+];
+
+// ════════════════════════════════════════════════════════════
+//  DISEASE ENGINE
+// ════════════════════════════════════════════════════════════
+const DISEASES=[
+  {id:"fmd",en:"Foot and Mouth Disease",ta:"கால் மற்றும் வாய் நோய்",sev:"critical",
+   match:(s)=>s.includes("Mouth ulcers")||s.includes("Blisters")||s.includes("Excess saliva"),
+   actEn:"Isolate the animal immediately. Contact veterinarian urgently. Vaccinate the herd.",
+   actTa:"விலங்கை உடனடியாக தனிமைப்படுத்துங்கள். கால்நடை மருத்துவரை அழைக்கவும்."},
+  {id:"brucella",en:"Brucellosis",ta:"புருசெல்லோசிஸ்",sev:"critical",
+   match:(s)=>s.includes("Infertility")||s.includes("Miscarriage")||s.includes("Abnormal discharge"),
+   actEn:"ZOONOTIC — can infect humans! Urgent veterinary testing needed. Maintain biosecurity.",
+   actTa:"மனிதருக்கு பரவும்! அவசர கால்நடை சோதனை தேவை."},
+  {id:"pinkeye",en:"Pink Eye (Keratoconjunctivitis)",ta:"கண்ணழற்சி நோய்",sev:"warning",
+   match:(s)=>s.includes("Red eyes")||s.includes("Watery eyes")||s.includes("Eye swelling"),
+   actEn:"Apply antibiotic eye drops. Keep in shaded area away from flies. Isolate from herd.",
+   actTa:"ஆன்டிபயாடிக் கண் சொட்டு மருந்து போடுங்கள். நிழலில் வையுங்கள்."},
+  {id:"mange",en:"Mange / Scabies",ta:"சொறி நோய்",sev:"warning",
+   match:(s)=>s.includes("Itching")||s.includes("Hair loss")||s.includes("Skin lesions"),
+   actEn:"Apply acaricide (ivermectin). Clean and disinfect housing area thoroughly.",
+   actTa:"அகாரிசைடு சிகிச்சை அளியுங்கள். வாழிடத்தை சுத்தம் செய்யுங்கள்."},
+  {id:"fever",en:"Bovine Fever / Hyperthermia",ta:"கால்நடை காய்ச்சல்",sev:"critical",
+   match:(s,t,h)=>t>39.5||h>100,
+   actEn:"Administer antipyretics. Ensure adequate water. Shade from heat. Monitor every 2 hours.",
+   actTa:"காய்ச்சல் மருந்து கொடுங்கள். நிறைய தண்ணீர் கொடுங்கள். ஒவ்வொரு 2 மணிக்கும் கண்காணிக்கவும்."},
+  {id:"neuro",en:"Polioencephalomalacia (Brain Disease)",ta:"மூளை வேதியல் நோய்",sev:"critical",
+   match:(s)=>s.includes("Neurological symptoms")||s.includes("Seizures")||s.includes("Collapse"),
+   actEn:"EMERGENCY! Thiamine (Vitamin B1) injection required immediately. Call vet NOW.",
+   actTa:"அவசரம்! உடனடியாக Vitamin B1 ஊசி. கால்நடை மருத்துவரை அழைக்கவும்."},
+  {id:"healthy",en:"No Disease Detected — Animal Healthy",ta:"நோய் இல்லை — விலங்கு ஆரோக்கியம்",sev:"healthy",
+   match:()=>true,
+   actEn:"Animal appears healthy. Continue regular monitoring and vaccination schedule.",
+   actTa:"விலங்கு ஆரோக்கியமாக உள்ளது. தொடர்ந்து கண்காணியுங்கள்."},
+];
+
+function predict(temp,hr,syms){
+  for(const d of DISEASES){
+    if(d.id!=="healthy"&&d.match(syms,temp,hr))return d;
+  }
+  return DISEASES.find(d=>d.id==="healthy");
+}
+
+// ════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════
+let S={
+  page:"login",      // login | signup | app
+  ap:"dashboard",    // dashboard | animals | health | predict | settings
+  lang:"en",
+  user:null,
+  selAnimal:null,
+  syms:[],symCat:0,
+  aiRes:null,aiLoad:false,
+  manRes:null,manSyms:[],
+  predictTab:"symptoms",
+  alerts:[],
+  notifOpen:false,
+  toggles:{sms:true,ai:true,refresh:true},
+  tick:0,
+  sensor:{temp:38.5,hr:74,act:"normal",actPct:78},
+  hist:{temp:[],hr:[],act:[]},
+  login:{phone:"9876543210",pass:"password"},
+  signup:{name:"",farm:"",phone:"",loc:"",pass:"",pass2:""},
+  err:"",
+};
+
+// Init history
+for(let i=0;i<12;i++){
+  S.hist.temp.push(38+Math.random()*1.1);
+  S.hist.hr.push(68+Math.floor(Math.random()*18));
+  S.hist.act.push(58+Math.floor(Math.random()*30));
+}
+
+// ════════════════════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════════════════════
+function t(k){
+  const keys=k.split(".");let v=LANG[S.lang];
+  for(const key of keys)v=v?.[key];
+  return v||k;
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function getStatus(){
+  const{temp,hr,act}=S.sensor;
+  if(temp>39.5||hr>100)return"critical";
+  if(temp>39.0||hr>90||act==="low")return"warning";
+  return"healthy";
+}
+function pillHtml(status){
+  const cl={healthy:"pill-healthy",warning:"pill-warning",critical:"pill-critical"}[status]||"pill-healthy";
+  const dotCol={healthy:"#22c55e",warning:"#f59e0b",critical:"#ef4444"}[status]||"#22c55e";
+  return`<span class="pill ${cl}"><span class="pill-dot" style="background:${dotCol};box-shadow:0 0 5px ${dotCol}"></span>${status.toUpperCase()}</span>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  SPARKLINE SVG
+// ════════════════════════════════════════════════════════════
+function sparkline(data,color,h=60){
+  if(!data||data.length<2)return"";
+  const w=300,min=Math.min(...data),max=Math.max(...data),range=max-min||1;
+  const pts=data.map((v,i)=>`${(i/(data.length-1))*w},${h-((v-min)/range)*(h-8)-4}`).join(" ");
+  const lx=w,ly=h-((data[data.length-1]-min)/range)*(h-8)-4;
+  const gid="g"+color.replace("#","");
+  return`<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:${h}px" preserveAspectRatio="none">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${color}" stop-opacity=".32"/>
+      <stop offset="100%" stop-color="${color}" stop-opacity=".02"/>
+    </linearGradient></defs>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <polygon points="0,${h} ${pts} ${w},${h}" fill="url(#${gid})"/>
+    <circle cx="${lx}" cy="${ly}" r="4" fill="${color}"/>
+  </svg>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  RADIAL GAUGE SVG
+// ════════════════════════════════════════════════════════════
+function gauge(value,max,color,label,unit){
+  const r=36,cx=48,cy=48,circ=2*Math.PI*r,pct=Math.min(value/max,1);
+  const dash=pct*circ*0.75;
+  return`<div style="display:flex;flex-direction:column;align-items:center;gap:5px">
+    <svg width="96" height="96" style="overflow:visible">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="6"
+        stroke-dasharray="${circ*.75} ${circ*.25}" stroke-linecap="round" transform="rotate(-135 ${cx} ${cy})"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="6"
+        stroke-dasharray="${dash} ${circ}" stroke-linecap="round" transform="rotate(-135 ${cx} ${cy})"
+        style="transition:stroke-dasharray .9s;filter:drop-shadow(0 0 5px ${color}88)"/>
+      <text x="${cx}" y="${cy+5}" text-anchor="middle" fill="white" font-size="14" font-weight="700" font-family="Outfit">${value}</text>
+      <text x="${cx}" y="${cy+17}" text-anchor="middle" fill="rgba(255,255,255,.38)" font-size="9" font-family="Outfit">${unit}</text>
+    </svg>
+    <span style="font-size:11px;color:rgba(255,255,255,.45);font-weight:500">${label}</span>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  PAGE: LOGIN
+// ════════════════════════════════════════════════════════════
+function renderLogin(){
+  return`<div class="auth-page">
+    <div class="auth-box">
+      <div class="auth-logo-row">
+        <div class="logo-icon">🌿</div>
+        <div><div class="logo-name">${t("appName")}</div><div class="logo-tag">${t("tag")}</div></div>
+        <button class="lang-btn" style="margin-left:auto" onclick="toggleLang()">${t("langBtn")}</button>
+      </div>
+      <div class="auth-title">${t("login")}</div>
+      <div class="auth-sub">${t("loginSub")}</div>
+      ${S.err?`<div class="err-msg">⚠ ${esc(S.err)}</div>`:""}
+      <div class="fgroup">
+        <label class="flabel">${t("phone")}</label>
+        <input class="finput" id="lp" type="tel" placeholder="9876543210" value="${S.login.phone}" oninput="S.login.phone=this.value"/>
+      </div>
+      <div class="fgroup">
+        <label class="flabel">${t("pass")}</label>
+        <input class="finput" id="lpw" type="password" placeholder="••••••••" value="${S.login.pass}" oninput="S.login.pass=this.value"/>
+      </div>
+      <button class="btn-main" onclick="doLogin()">${t("signIn")}</button>
+      <div class="auth-switch">${t("noAcc")} <b onclick="goPage('signup')">${t("create")}</b></div>
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  PAGE: SIGNUP
+// ════════════════════════════════════════════════════════════
+function renderSignup(){
+  return`<div class="auth-page" style="align-items:flex-start;padding-top:20px">
+    <div class="auth-box">
+      <div class="auth-logo-row">
+        <div class="logo-icon">🌿</div>
+        <div class="logo-name">${t("appName")}</div>
+        <button class="lang-btn" style="margin-left:auto" onclick="toggleLang()">${t("langBtn")}</button>
+      </div>
+      <div class="auth-title">${t("signup")}</div>
+      <div class="auth-sub">${t("signupSub")}</div>
+      ${S.err?`<div class="err-msg">⚠ ${esc(S.err)}</div>`:""}
+      <div class="form-grid-2">
+        <div class="fgroup"><label class="flabel">${t("fName")}</label>
+          <input class="finput" placeholder="Ramesh Kumar" oninput="S.signup.name=this.value" value="${esc(S.signup.name)}"/></div>
+        <div class="fgroup"><label class="flabel">${t("farmName")}</label>
+          <input class="finput" placeholder="Green Valley Farm" oninput="S.signup.farm=this.value" value="${esc(S.signup.farm)}"/></div>
+        <div class="fgroup"><label class="flabel">${t("phone")}</label>
+          <input class="finput" type="tel" placeholder="9876543210" oninput="S.signup.phone=this.value" value="${esc(S.signup.phone)}"/></div>
+        <div class="fgroup"><label class="flabel">${t("loc")}</label>
+          <input class="finput" placeholder="Coimbatore, TN" oninput="S.signup.loc=this.value" value="${esc(S.signup.loc)}"/></div>
+        <div class="fgroup"><label class="flabel">${t("pass")}</label>
+          <input class="finput" type="password" placeholder="••••••••" oninput="S.signup.pass=this.value" value="${esc(S.signup.pass)}"/></div>
+        <div class="fgroup"><label class="flabel">${t("pass2")}</label>
+          <input class="finput" type="password" placeholder="••••••••" oninput="S.signup.pass2=this.value" value="${esc(S.signup.pass2)}"/></div>
+      </div>
+      <button class="btn-main" onclick="doSignup()">${t("create")}</button>
+      <div class="auth-switch">${t("haveAcc")} <b onclick="goPage('login')">${t("signIn")}</b></div>
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════════════════════════
+function renderDashboard(){
+  const sd=S.sensor,status=getStatus(),total=ANIMALS.reduce((a,b)=>a+b.count,0);
+  const tCol=sd.temp>39.5?"#f87171":sd.temp>39?"#fbbf24":"#4ade80";
+  const hrCol=sd.hr>100?"#f87171":sd.hr>90?"#fbbf24":"#60a5fa";
+  return`<div class="page-anim">
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-ic" style="background:rgba(34,197,94,.12)">🐾</div>
+        <div class="stat-val" style="color:#4ade80">${total}</div>
+        <div class="stat-lbl">${t("total")}</div>
+        <div class="stat-sub" style="color:#4ade80">↑ 3 this week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-ic" style="background:rgba(34,197,94,.12)">🟢</div>
+        <div class="stat-val" style="color:#4ade80">51</div>
+        <div class="stat-lbl">${t("healthy")}</div>
+        <div class="stat-sub" style="color:#4ade80">91%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-ic" style="background:rgba(245,158,11,.12)">🟡</div>
+        <div class="stat-val" style="color:#fbbf24">4</div>
+        <div class="stat-lbl">${t("warn")}</div>
+        <div class="stat-sub" style="color:#fbbf24">7%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-ic" style="background:rgba(239,68,68,.12)">🔴</div>
+        <div class="stat-val" style="color:#f87171">2</div>
+        <div class="stat-lbl">${t("crit")}</div>
+        <div class="stat-sub" style="color:#f87171">2%</div>
+      </div>
+    </div>
+
+    <!-- LIVE + TEMP CHART -->
+    <div class="grid-2" style="margin-bottom:15px">
+      <div class="card" style="border-color:rgba(34,197,94,.2)">
+        <div class="card-hd">
+          <div class="card-hd-icon">📡</div>${t("liveData")} — COW-01
+          <span class="live-pill" style="margin-left:auto"><span class="live-dot"></span>LIVE</span>
+        </div>
+        <div style="display:flex;justify-content:space-around;margin:6px 0 14px">
+          ${gauge(sd.temp,42,tCol,t("temp"),"°C")}
+          ${gauge(sd.hr,130,hrCol,t("hr"),"BPM")}
+          ${gauge(S.hist.act[S.hist.act.length-1]||78,100,"#a78bfa",t("act"),"%")}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 13px;background:rgba(0,0,0,.25);border-radius:12px">
+          <span style="font-size:12px;color:rgba(255,255,255,.45)">${t("status")}</span>
+          ${pillHtml(status)}
+        </div>
+        <div style="font-size:11px;color:rgba(255,255,255,.28);text-align:right;margin-top:7px">${t("lastUpd")}: ${S.tick*3}s ago</div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div class="card-hd-icon">🌡</div>${t("temp")} ${t("trend")}</div>
+        <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;color:${tCol};margin-bottom:6px">${sd.temp}°C</div>
+        <div class="spark-wrap">${sparkline(S.hist.temp,sd.temp>39?"#f59e0b":"#22c55e",85)}</div>
+      </div>
+    </div>
+
+    <!-- HR + ACTIVITY -->
+    <div class="grid-2" style="margin-bottom:15px">
+      <div class="card">
+        <div class="card-hd"><div class="card-hd-icon">❤️</div>${t("hr")} ${t("trend")}</div>
+        <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;color:#60a5fa;margin-bottom:6px">${sd.hr} BPM</div>
+        <div class="spark-wrap">${sparkline(S.hist.hr,"#3b82f6",85)}</div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div class="card-hd-icon">📈</div>${t("act")} ${t("trend")}</div>
+        <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;color:#a78bfa;margin-bottom:6px">${sd.act}</div>
+        <div class="spark-wrap">${sparkline(S.hist.act,"#8b5cf6",85)}</div>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-hd-icon">🚨</div>${t("recentAlerts")}
+        ${S.alerts.length>0?`<button onclick="S.alerts=[];render()" style="margin-left:auto;background:none;border:1px solid rgba(255,255,255,.13);border-radius:8px;color:rgba(255,255,255,.4);padding:4px 11px;font-size:11px;cursor:pointer">${t("clearAlerts")}</button>`:""}
+      </div>
+      ${S.alerts.length===0
+        ?`<div style="text-align:center;padding:18px 0;color:rgba(255,255,255,.35);font-size:13px">${t("noAlerts")}</div>`
+        :S.alerts.slice(0,5).map(a=>`
+          <div class="alert-item ${a.type==="critical"?"alert-critical":"alert-warning"}">
+            <div class="alert-em">${a.type==="critical"?"🔴":"🟡"}</div>
+            <div style="flex:1">
+              <div class="alert-title" style="color:${a.type==="critical"?"#fca5a5":"#fde68a"}">${esc(a.title)}</div>
+              <div class="alert-msg">${esc(a.msg)}</div>
+            </div>
+            <div class="alert-time">${esc(a.time)}</div>
+          </div>`).join("")
+      }
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  ANIMALS PAGE
+// ════════════════════════════════════════════════════════════
+function renderAnimals(){
+  const sd=S.sensor,status=getStatus();
+  return`<div class="page-anim">
+    <div style="margin-bottom:20px">
+      <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:5px">${t("selectAnimal")}</div>
+      <div style="font-size:13px;color:rgba(255,255,255,.42)">Tap an animal. <span style="color:#4ade80;font-weight:600">Cow 1</span> has live ESP32 sensor data.</div>
+    </div>
+    <div class="animals-grid">
+      ${ANIMALS.map(a=>{
+        const nm=S.lang==="ta"?a.ta:a.en;
+        const isSel=S.selAnimal===a.id;
+        const cls="animal-tile"+(a.live?" live-tile":"")+(isSel?" selected-tile":"");
+        return`<div class="${cls}" style="border-color:${isSel?a.col:a.border}" onclick="selectAnimal('${a.id}')">
+          ${a.live?`<div class="live-tag"><span class="live-dot"></span>LIVE</div>`:""}
+          <div class="tile-glow" style="background:radial-gradient(circle at 50% 0%,${a.col}14,transparent 70%)"></div>
+          <div class="tile-em" style="animation-delay:${Math.random()*.8}s">${a.em}</div>
+          <div class="tile-name" style="color:${a.live?a.col:"#e2ffe8"}">${nm}</div>
+          <div class="tile-count">${a.count} animals</div>
+          ${a.live?pillHtml(status):`<span class="offline-tag">OFFLINE</span>`}
+        </div>`;
+      }).join("")}
+    </div>
+
+    ${S.selAnimal==="cow1"?`
+    <div class="card" style="margin-bottom:16px;border-color:rgba(34,197,94,.28);box-shadow:0 0 30px rgba(34,197,94,.08)">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
+        <div style="font-size:50px">🐄</div>
+        <div>
+          <div style="font-family:'Playfair Display',serif;font-size:21px;font-weight:700;margin-bottom:6px">${t("cowLive")}</div>
+          <div style="display:flex;gap:8px;align-items:center">${pillHtml(status)}
+            <span class="live-pill"><span class="live-dot"></span>ESP32 Connected</span></div>
+        </div>
+      </div>
+      <div class="metric-row">
+        <div class="metric-box">
+          <div class="metric-em">🌡</div>
+          <div class="metric-val" style="color:${sd.temp>39.5?"#f87171":sd.temp>39?"#fbbf24":"#4ade80"}">${sd.temp}°C</div>
+          <div class="metric-key">${t("temp")}</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-em">❤️</div>
+          <div class="metric-val" style="color:${sd.hr>100?"#f87171":sd.hr>90?"#fbbf24":"#60a5fa"}">${sd.hr} BPM</div>
+          <div class="metric-key">${t("hr")}</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-em">📈</div>
+          <div class="metric-val" style="color:${sd.act==="low"?"#f87171":sd.act==="elevated"?"#fbbf24":"#4ade80"}">${sd.act}</div>
+          <div class="metric-key">${t("act")}</div>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <div style="font-size:11px;color:rgba(255,255,255,.32);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px">🌡 ${t("temp")} ${t("trend")}</div>
+        <div class="spark-wrap">${sparkline(S.hist.temp,"#22c55e",80)}</div>
+      </div>
+    </div>`:""}
+
+    <div class="card">
+      <div class="card-hd"><div class="card-hd-icon">📡</div>${t("iotEndpoint")}</div>
+      <div class="code-block">
+<span style="color:#f59e0b">POST</span> http://your-server.com/api/sensor-data
+Content-Type: application/json
+
+<span style="color:rgba(255,255,255,.4)">{
+  <span style="color:#60a5fa">"animal_id"</span>: <span style="color:#fde68a">"cow1"</span>,
+  <span style="color:#60a5fa">"temperature"</span>: <span style="color:#fbbf24">38.5</span>,
+  <span style="color:#60a5fa">"heart_rate"</span>: <span style="color:#fbbf24">72</span>,
+  <span style="color:#60a5fa">"activity"</span>: <span style="color:#fde68a">"normal"</span>
+}</span>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:rgba(255,255,255,.32)">📟 Sensors: <b style="color:#4ade80">DS18B20</b> (Temp) · <b style="color:#4ade80">MAX30102</b> (Heart Rate) · <b style="color:#4ade80">MPU6050</b> (Activity) — sends every 10 seconds</div>
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  HEALTH PAGE
+// ════════════════════════════════════════════════════════════
+function renderHealth(){
+  const sd=S.sensor;
+  const tCol=sd.temp>39?"#f59e0b":"#22c55e";
+  return`<div class="page-anim">
+    <div class="grid-3" style="margin-bottom:16px">
+      ${[
+        {label:t("temp"),val:sd.temp+"°C",col:tCol,data:S.hist.temp},
+        {label:t("hr"),val:sd.hr+" BPM",col:"#60a5fa",data:S.hist.hr},
+        {label:t("act"),val:sd.actPct+"%",col:"#a78bfa",data:S.hist.act},
+      ].map(m=>`
+      <div class="card">
+        <div style="font-size:12px;color:rgba(255,255,255,.42);margin-bottom:4px">${m.label}</div>
+        <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;color:${m.col};margin-bottom:8px">${m.val}</div>
+        <div class="spark-wrap">${sparkline(m.data,m.col,65)}</div>
+      </div>`).join("")}
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-hd"><div class="card-hd-icon">🌡</div>Full Temperature History</div>
+      <div class="spark-wrap">${sparkline(S.hist.temp,"#22c55e",110)}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:rgba(255,255,255,.3)">
+        <span>Min: ${Math.min(...S.hist.temp).toFixed(1)}°C</span>
+        <span>Avg: ${(S.hist.temp.reduce((a,b)=>a+b,0)/S.hist.temp.length).toFixed(1)}°C</span>
+        <span>Max: ${Math.max(...S.hist.temp).toFixed(1)}°C</span>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-bottom:14px">
+      <div class="card">
+        <div class="card-hd"><div class="card-hd-icon">❤️</div>Heart Rate History</div>
+        <div class="spark-wrap">${sparkline(S.hist.hr,"#3b82f6",95)}</div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><div class="card-hd-icon">📈</div>Activity History</div>
+        <div class="spark-wrap">${sparkline(S.hist.act,"#8b5cf6",95)}</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-hd-icon">🚨</div>${t("recentAlerts")}</div>
+      ${S.alerts.length===0
+        ?`<div style="text-align:center;padding:16px 0;color:rgba(255,255,255,.32);font-size:13px">${t("noAlerts")}</div>`
+        :S.alerts.slice(0,6).map(a=>`
+          <div class="alert-item ${a.type==="critical"?"alert-critical":"alert-warning"}">
+            <div class="alert-em">${a.type==="critical"?"🔴":"🟡"}</div>
+            <div style="flex:1"><div class="alert-title" style="color:${a.type==="critical"?"#fca5a5":"#fde68a"}">${esc(a.title)}</div>
+            <div class="alert-msg">${esc(a.msg)}</div></div>
+            <div class="alert-time">${esc(a.time)}</div>
+          </div>`).join("")
+      }
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  AI RESULT CARD
+// ════════════════════════════════════════════════════════════
+function aiResultHtml(res){
+  if(!res)return"";
+  const nm=S.lang==="ta"?res.ta:res.en;
+  const act=S.lang==="ta"?res.actTa:res.actEn;
+  const sevCol={healthy:"#4ade80",warning:"#fbbf24",critical:"#f87171"}[res.sev]||"#4ade80";
+  const sevPill={healthy:"pill-healthy",warning:"pill-warning",critical:"pill-critical"}[res.sev]||"pill-healthy";
+  return`<div class="ai-result" style="background:linear-gradient(135deg,${sevCol}0f,rgba(10,20,12,.95));border:1px solid ${sevCol}30">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      <div style="width:48px;height:48px;border-radius:13px;background:${sevCol}18;display:flex;align-items:center;justify-content:center;font-size:22px">🤖</div>
+      <div>
+        <div style="font-size:11px;color:rgba(255,255,255,.38);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">${t("predictedDisease")}</div>
+        <div class="ai-result-name" style="color:${sevCol}">${esc(nm)}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:9px;align-items:center;margin-bottom:14px">
+      ${pillHtml(res.sev)}
+      ${res.sev!=="healthy"?`<span style="font-size:12px;color:#fca5a5">⚠️ Veterinary attention needed</span>`:`<span style="font-size:12px;color:#4ade80">✅ No disease detected</span>`}
+    </div>
+    <div style="font-size:11px;color:rgba(255,255,255,.38);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px">${t("actionLabel")}</div>
+    <div class="ai-advice" style="border-left-color:${sevCol}">${esc(act)}</div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  PREDICT PAGE
+// ════════════════════════════════════════════════════════════
+function renderPredict(){
+  const symCat=SYMPTOMS[S.symCat];
+  const allSyms=SYMPTOMS.flatMap(c=>c.items);
+  return`<div class="page-anim">
+    <div class="tabs-bar">
+      <button class="tab-btn ${S.predictTab==="symptoms"?"tab-on":""}" onclick="S.predictTab='symptoms';render()">🩺 ${t("selectSymptoms")}</button>
+      <button class="tab-btn ${S.predictTab==="manual"?"tab-on":""}" onclick="S.predictTab='manual';render()">🔬 ${t("manual")}</button>
+    </div>
+
+    ${S.predictTab==="symptoms"?`
+    <div class="card" style="margin-bottom:15px">
+      <div class="card-hd"><div class="card-hd-icon">🩺</div>${t("selectSymptoms")}</div>
+      <div class="cat-tabs">
+        ${SYMPTOMS.map((cat,i)=>`
+          <div class="cat-tab ${S.symCat===i?"cat-on":""}" onclick="S.symCat=${i};render()">
+            ${cat.icon} ${S.lang==="ta"?cat.ta:cat.en}
+          </div>`).join("")}
+      </div>
+      <div class="symptom-tags">
+        ${symCat.items.map(s=>`
+          <div class="sym-tag ${S.syms.includes(s)?"sym-on":""}" onclick="toggleSym('${s.replace(/'/g,"\\'")}')">
+            ${S.syms.includes(s)?"✓ ":""}${esc(s)}
+          </div>`).join("")}
+      </div>
+      ${S.syms.length>0?`<div style="margin-top:13px;padding:9px 12px;background:rgba(34,197,94,.07);border-radius:11px;border:1px solid rgba(34,197,94,.18);font-size:12px">
+        <span style="color:rgba(255,255,255,.45)">Selected: </span>
+        ${S.syms.map(s=>`<span style="color:#4ade80;font-weight:600;margin-right:7px">${esc(s)}</span>`).join("")}
+      </div>`:""}
+    </div>
+    <div style="display:flex;gap:9px;margin-bottom:4px">
+      <button class="btn-main" style="width:auto;padding:12px 26px" onclick="runPredict()">${t("analyze")}</button>
+      <button onclick="S.syms=[];S.aiRes=null;render()" style="padding:12px 18px;background:none;border:1px solid rgba(255,255,255,.13);border-radius:11px;color:rgba(255,255,255,.45);font-size:13px;cursor:pointer">Clear</button>
+    </div>
+    ${S.aiLoad?`<div class="ai-loading"><div class="spinner"></div>Analyzing with AI disease model...</div>`:""}
+    ${aiResultHtml(S.aiRes)}
+    `:`
+    <div class="card" style="margin-bottom:15px">
+      <div class="card-hd"><div class="card-hd-icon">🔬</div>${t("manual")}</div>
+      <div class="form-grid-2" style="margin-bottom:14px">
+        <div class="fgroup"><label class="flabel">${t("animalType")}</label>
+          <select class="finput" id="ma" style="cursor:pointer">
+            ${ANIMALS.map(a=>`<option value="${a.key}" style="background:#111">${S.lang==="ta"?a.ta:a.en}</option>`).join("")}
+          </select></div>
+        <div class="fgroup"><label class="flabel">${t("enterTemp")}</label>
+          <input class="finput" id="mt" type="number" step="0.1" placeholder="38.5" value="${S.sensor.temp}"/></div>
+        <div class="fgroup"><label class="flabel">${t("enterHR")}</label>
+          <input class="finput" id="mh" type="number" placeholder="74" value="${S.sensor.hr}"/></div>
+        <div class="fgroup"><label class="flabel">${t("act")}</label>
+          <select class="finput" id="mact" style="cursor:pointer">
+            <option style="background:#111">normal</option>
+            <option style="background:#111">elevated</option>
+            <option style="background:#111">low</option>
+          </select></div>
+      </div>
+      <div class="fgroup">
+        <label class="flabel" style="margin-bottom:9px">${t("selectSymptoms")}</label>
+        <div class="symptom-tags">
+          ${allSyms.map(s=>`
+            <div class="sym-tag ${S.manSyms.includes(s)?"sym-on":""}" style="font-size:11px;padding:6px 12px" onclick="toggleManSym('${s.replace(/'/g,"\\'")}')">
+              ${S.manSyms.includes(s)?"✓ ":""}${esc(s)}
+            </div>`).join("")}
+        </div>
+      </div>
+      <button class="btn-main" style="width:auto;padding:12px 26px;margin-top:6px" onclick="runManualPredict()">${t("analyze")}</button>
+    </div>
+    ${aiResultHtml(S.manRes)}
+    `}
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  SETTINGS PAGE
+// ════════════════════════════════════════════════════════════
+function renderSettings(){
+  const u=S.user||{name:"Ramesh Kumar",farm:"Green Valley Farm",phone:"9876543210",loc:"Coimbatore, TN"};
+  return`<div class="page-anim">
+    <div class="card" style="margin-bottom:14px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:16px">👤 ${t("accInfo")}</div>
+      <div style="display:flex;align-items:center;gap:14px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:14px">
+        <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#4ade80,#15803d);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0">👨‍🌾</div>
+        <div>
+          <div style="font-size:18px;font-weight:700;font-family:'Playfair Display',serif">${esc(u.name)}</div>
+          <div style="font-size:13px;color:rgba(255,255,255,.45);margin-top:2px">${esc(u.farm)}</div>
+          <div style="font-size:12px;color:rgba(255,255,255,.3);margin-top:2px">${esc(u.phone)} · ${esc(u.loc)}</div>
+        </div>
+      </div>
+      ${[["👨‍🌾",t("fName"),u.name],["🏡",t("farmName"),u.farm],["📱",t("phone"),u.phone],["📍",t("loc"),u.loc]]
+        .map(([ic,k,v])=>`<div class="srow"><span style="font-size:13px;color:rgba(255,255,255,.5)">${ic} ${k}</span><span style="font-size:13px;font-weight:500">${esc(v)}</span></div>`).join("")}
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px">🔔 ${t("smsAlerts")}</div>
+      ${[["sms",t("smsAlerts"),"SMS when animal health is critical"],["ai",t("aiNotif"),"AI detects disease risk"],["refresh",t("autoRef"),"Live data every 3 seconds"]]
+        .map(([k,lbl,sub])=>`
+        <div class="srow">
+          <div><div class="s-key">${lbl}</div><div class="s-sub">${sub}</div></div>
+          <div class="toggle ${S.toggles[k]?"ton":""}" onclick="S.toggles['${k}']=!S.toggles['${k}'];render()"></div>
+        </div>`).join("")}
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px">🌐 Language / மொழி</div>
+      <div class="srow">
+        <div><div class="s-key">Interface Language</div><div class="s-sub">Current: ${S.lang==="en"?"English":"தமிழ்"}</div></div>
+        <button class="lang-btn" onclick="toggleLang()">${t("langBtn")}</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:12px">📡 ${t("esp32")}</div>
+      <div class="code-block">
+// ESP32 Arduino — Farm Pulse
+#include &lt;WiFi.h&gt;
+#include &lt;HTTPClient.h&gt;
+
+#define WIFI_SSID     "YOUR_WIFI"
+#define WIFI_PASS     "YOUR_PASSWORD"
+#define SERVER_URL    "http://YOUR_SERVER/api/sensor-data"
+#define ANIMAL_ID     "cow1"
+
+void loop() {
+  float temp = ds18b20.getTempC();
+  int   hr   = max30102.getHeartRate();
+
+  // POST to Farm Pulse API every 10s
+  http.begin(SERVER_URL);
+  http.addHeader("Content-Type","application/json");
+  String body = "{\\"animal_id\\":\\"cow1\\"," +
+                "\\"temperature\\":" + String(temp) + "," +
+                "\\"heart_rate\\":" + String(hr) + "}";
+  http.POST(body);
+  delay(10000);
+}</div>
+    </div>
+    <button onclick="doLogout()" style="width:100%;padding:13px;background:none;border:1px solid rgba(239,68,68,.28);border-radius:13px;color:#f87171;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:20px">${t("logout")}</button>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  APP SHELL
+// ════════════════════════════════════════════════════════════
+function renderApp(){
+  const navItems=[
+    {k:"dashboard",ic:"🏠",lbl:t("nav.dash")},
+    {k:"animals",ic:"🐾",lbl:t("nav.animals")},
+    {k:"health",ic:"🩺",lbl:t("nav.health")},
+    {k:"predict",ic:"🤖",lbl:t("nav.predict")},
+    {k:"settings",ic:"⚙️",lbl:t("nav.settings")},
+  ];
+  const titleMap={dashboard:t("dash"),animals:t("selectAnimal"),health:t("nav.health"),predict:t("predictTitle"),settings:t("nav.settings")};
+  const u=S.user||{name:"Ramesh Kumar",farm:"Green Valley Farm"};
+  const pageMap={dashboard:renderDashboard,animals:renderAnimals,health:renderHealth,predict:renderPredict,settings:renderSettings};
+  const content=(pageMap[S.ap]||renderDashboard)();
+
+  return`<div class="app-wrap">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sb-logo">
+        <div class="sb-logo-inner">
+          <div class="sb-logo-icon">🌿</div>
+          <div><div class="sb-name">${t("appName")}</div><div class="sb-tag">${t("tag")}</div></div>
+        </div>
+      </div>
+      <div class="sb-nav">
+        <div class="nav-sec">Main</div>
+        ${navItems.slice(0,3).map(n=>`
+          <div class="nav-item ${S.ap===n.k?"active":""}" onclick="goAp('${n.k}')">
+            <div class="nav-icon">${n.ic}</div>${n.lbl}
+          </div>`).join("")}
+        <div class="nav-sec" style="margin-top:10px">Intelligence</div>
+        ${navItems.slice(3).map(n=>`
+          <div class="nav-item ${S.ap===n.k?"active":""}" onclick="goAp('${n.k}')">
+            <div class="nav-icon">${n.ic}</div>${n.lbl}
+          </div>`).join("")}
+      </div>
+      <div class="sb-footer">
+        <div class="farmer-chip">
+          <div class="farmer-av">👨‍🌾</div>
+          <div><div class="farmer-n">${esc(u.name)}</div><div class="farmer-f">${esc(u.farm)}</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main-col">
+      <!-- TOPBAR -->
+      <div class="topbar">
+        <div class="topbar-title">${titleMap[S.ap]||""}</div>
+        <div class="topbar-right">
+          <span class="live-pill"><span class="live-dot"></span>LIVE</span>
+          <button class="lang-btn" onclick="toggleLang()">${t("langBtn")}</button>
+          <div class="notif-btn" onclick="S.notifOpen=!S.notifOpen;render()">
+            🔔${S.alerts.length>0?`<div class="notif-dot"></div>`:""}
+          </div>
+          ${S.notifOpen?`<div class="notif-panel">
+            <div class="notif-hd">🔔 Notifications (${S.alerts.length})</div>
+            ${S.alerts.length===0?`<div style="font-size:12px;color:rgba(255,255,255,.35);text-align:center;padding:10px 0">${t("noAlerts")}</div>`
+              :S.alerts.slice(0,4).map(a=>`
+              <div class="notif-item">${a.type==="critical"?"🔴":"🟡"}
+                <div>${esc(a.title)}</div>
+              </div>`).join("")}
+          </div>`:""}
+        </div>
+      </div>
+      <!-- CONTENT -->
+      <div class="content" onclick="if(S.notifOpen){S.notifOpen=false;render()}">${content}</div>
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  MASTER RENDER
+// ════════════════════════════════════════════════════════════
+function render(){
+  const root=document.getElementById("root");
+  if(S.page==="login")root.innerHTML=renderLogin();
+  else if(S.page==="signup")root.innerHTML=renderSignup();
+  else root.innerHTML=renderApp();
+}
+
+// ════════════════════════════════════════════════════════════
+//  ACTIONS
+// ════════════════════════════════════════════════════════════
+function goPage(p){S.page=p;S.err="";render()}
+function goAp(p){S.ap=p;S.notifOpen=false;render()}
+function toggleLang(){S.lang=S.lang==="en"?"ta":"en";render()}
+
+function doLogin(){
+  const ph=S.login.phone,pw=S.login.pass;
+  if(!ph||!pw){S.err="Please enter phone and password";render();return}
+  S.user={name:"Ramesh Kumar",farm:"Green Valley Farm",phone:ph,loc:"Coimbatore, TN"};
+  S.page="app";S.err="";render();
+}
+function doSignup(){
+  const{name,farm,phone,loc,pass,pass2}=S.signup;
+  if(!name||!farm||!phone||!pass){S.err="Please fill all required fields";render();return}
+  if(pass!==pass2){S.err="Passwords do not match";render();return}
+  S.user={name,farm,phone,loc:loc||"Unknown"};
+  S.page="app";S.err="";render();
+}
+function doLogout(){S.page="login";S.user=null;S.alerts=[];render()}
+
+function selectAnimal(id){
+  const a=ANIMALS.find(x=>x.id===id);
+  if(!a.live){
+    alert(S.lang==="ta"
+      ?"இந்த விலங்கிற்கு ESP32 இணைக்கப்படவில்லை.\nமாடு 1 மட்டுமே நேரடி தரவு உள்ளது."
+      :"No ESP32 connected for this animal.\nOnly Cow 1 has live data.");
+    return;
+  }
+  S.selAnimal=S.selAnimal===id?null:id;render();
+}
+function toggleSym(s){
+  const i=S.syms.indexOf(s);
+  if(i>=0)S.syms.splice(i,1);else S.syms.push(s);
+  S.aiRes=null;render();
+}
+function toggleManSym(s){
+  const i=S.manSyms.indexOf(s);
+  if(i>=0)S.manSyms.splice(i,1);else S.manSyms.push(s);
+  render();
+}
+function runPredict(){
+  S.aiLoad=true;S.aiRes=null;render();
+  setTimeout(()=>{
+    S.aiRes=predict(S.sensor.temp,S.sensor.hr,S.syms);
+    S.aiLoad=false;render();
+  },1700);
+}
+function runManualPredict(){
+  const temp=parseFloat(document.getElementById("mt")?.value)||S.sensor.temp;
+  const hr=parseInt(document.getElementById("mh")?.value)||S.sensor.hr;
+  S.manRes=predict(temp,hr,S.manSyms);render();
+}
+
+// ════════════════════════════════════════════════════════════
+//  SENSOR SIMULATION (ESP32 live data)
+// ════════════════════════════════════════════════════════════
+setInterval(()=>{
+  if(!S.toggles.refresh||S.page!=="app")return;
+  const prev=S.sensor;
+  const newTemp=Math.min(40.5,Math.max(37.5,Math.round((prev.temp+(Math.random()-.5)*.28)*10)/10));
+  const newHr=Math.max(58,Math.min(120,Math.round(prev.hr+(Math.random()-.5)*4)));
+  const acts=["normal","normal","normal","elevated","low"];
+  const newAct=acts[Math.floor(Math.random()*acts.length)];
+  const actMap={normal:65+Math.floor(Math.random()*18),elevated:82+Math.floor(Math.random()*12),low:18+Math.floor(Math.random()*18)};
+  S.sensor={temp:newTemp,hr:newHr,act:newAct,actPct:actMap[newAct]};
+  S.hist.temp=[...S.hist.temp.slice(1),newTemp];
+  S.hist.hr=[...S.hist.hr.slice(1),newHr];
+  S.hist.act=[...S.hist.act.slice(1),actMap[newAct]];
+  S.tick++;
+  // Auto-generate alerts
+  if(newTemp>39.2){
+    const msg=`Cow1 temperature is ${newTemp}°C — HIGH. Please check the animal immediately.`;
+    if(!S.alerts[0]||S.alerts[0].title!==`🌡 ${msg}`){
+      S.alerts.unshift({type:"critical",title:`🌡 Cow1 temperature ${newTemp}°C — HIGH`,msg,time:new Date().toLocaleTimeString()});
+      if(S.alerts.length>8)S.alerts.pop();
+    }
+  }else if(newHr>95){
+    const msg=`Cow1 heart rate ${newHr} BPM — ABNORMAL. Monitor closely.`;
+    if(!S.alerts[0]||S.alerts[0].title!==`❤️ ${msg}`){
+      S.alerts.unshift({type:"warning",title:`❤️ Cow1 heart rate ${newHr} BPM — ABNORMAL`,msg,time:new Date().toLocaleTimeString()});
+      if(S.alerts.length>8)S.alerts.pop();
+    }
+  }
+  render();
+},3000);
+
+// ── START ─────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
